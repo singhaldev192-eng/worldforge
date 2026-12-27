@@ -6,7 +6,10 @@ import './style.css';
 
 // Create the 3D world
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x151922);
+scene.background = new THREE.Color(0xb4d8ef);
+scene.fog = new THREE.Fog(0xb4d8ef, 80, 220);
+
+
 
 // Create the camera
 const camera = new THREE.PerspectiveCamera(
@@ -23,6 +26,8 @@ camera.lookAt(0, 0, 0);
 const renderer = new THREE.WebGLRenderer({
   antialias: true
 });
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
@@ -80,24 +85,156 @@ geometry.setAttribute(
 const material = new THREE.MeshStandardMaterial({
   vertexColors: true,
   roughness: 0.9,
+  // color:0x529447,
   wireframe: false
 });
 
 const terrain = new THREE.Mesh(geometry, material);
 scene.add(terrain);
+const waterGeometry = new THREE.PlaneGeometry(100, 100);
 
-// Add lighting
-const light = new THREE.DirectionalLight(0xffffff, 3);
-light.position.set(3, 5, 4);
+waterGeometry.rotateX(-Math.PI / 2);
+const waterMaterial = new THREE.MeshStandardMaterial({
+  color: 0x168ac7,
+  transparent: true,
+  opacity: 0.75,
+  roughness: 0.25,
+  metalness: 0.1
+});
+const water = new THREE.Mesh(
+  waterGeometry,
+  waterMaterial
+);
+water.position.y = -5;
+scene.add(water);
+const trunkGeometry = new THREE.CylinderGeometry(
+  0.12, 0.18, 1.5, 6
+);
+const trunkMaterial = new THREE.MeshStandardMaterial({
+  color: 0x79513c
+});
+const leafGeometry = new THREE.ConeGeometry(
+  0.8, 2, 8
+);
+const leafMaterial = new THREE.MeshStandardMaterial({
+  color: 0x245c32
+});
+const treePositions = [];
+
+for (let i = 0; i < vertices.count; i++) {
+
+  const x = vertices.getX(i);
+  const y = vertices.getY(i);
+  const z = vertices.getZ(i);
+
+  if (y > Math.max(-6, water.position.y + 0.3)
+    && y < 3) {
+
+    treePositions.push({ x, y, z });
+  }
+}
+const random = alea(seed + '-forest');
+
+const treeCount = Math.min(
+  500, treePositions.length
+);
+
+const trunks = new THREE.InstancedMesh(
+  trunkGeometry, trunkMaterial, treeCount
+);
+
+const leaves = new THREE.InstancedMesh(
+  leafGeometry, leafMaterial, treeCount
+);
+
+const dummy = new THREE.Object3D();
+
+for (let i = 0; i < treeCount; i++) {
+
+  const index = Math.floor(
+    random() * treePositions.length
+  );
+
+  const point = treePositions[index];
+
+  treePositions.splice(index, 1);
+
+  const size = 0.7 + random() * 0.8;
+
+  // Position the tree trunk
+  dummy.position.set(
+    point.x,
+    point.y + 0.75 * size,
+    point.z
+  );
+
+  dummy.scale.setScalar(size);
+  dummy.updateMatrix();
+
+  trunks.setMatrixAt(i, dummy.matrix);
+
+  // Position the tree leaves
+  dummy.position.set(
+    point.x,
+    point.y + 2 * size,
+    point.z
+  );
+
+  dummy.updateMatrix();
+
+  leaves.setMatrixAt(i, dummy.matrix);
+}
+
+trunks.instanceMatrix.needsUpdate = true;
+leaves.instanceMatrix.needsUpdate = true;
+
+scene.add(trunks);
+scene.add(leaves);
+
+// sunlight
+const light = new THREE.DirectionalLight(0xffedd5, 2.5);
+
+light.position.set(50, 80, 30);
 
 scene.add(light);
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+
+light.castShadow = true;
+light.shadow.mapSize.set(1024, 1024);
+light.shadow.camera.left = -75;
+light.shadow.camera.right = -75;
+light.shadow.camera.top = -75;
+light.shadow.camera.bottom = -75;
+light.shadow.normalBias = 0.1;
+light.shadow.camera.near = 1;
+light.shadow.camera.far = 200;
+light.shadow.normalBias = 0.1;
+
+
+
+
+
+// Natural environmental lighting
+
+const ambientLight = new THREE.HemisphereLight(0xc5e5ff, 0x73654b, 1);
 scene.add(ambientLight);
 
+const sunGeometry = new THREE.SphereGeometry(6, 32, 32);
+const sunMaterial = new THREE.MeshBasicMaterial({
+  color: 0xffe9a3,
+  fog: false
+});
+const sun = new THREE.Mesh(sunGeometry, sunMaterial);
+sun.position.set(-50, 50, -70);
+scene.add(sun);
+light.position.copy(sun.position);
 // Animate the cube
 function animate() {
   requestAnimationFrame(animate);
   renderer.render(scene, camera);
 }
+terrain.receiveShadow = true;
+terrain.castShadow = true;
+trunks.castShadow = true;
+leaves.castShadow = true;
 
 animate();
