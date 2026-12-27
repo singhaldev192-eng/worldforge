@@ -1,3 +1,4 @@
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createNoise2D } from 'simplex-noise';
 import alea from 'alea';
 
@@ -8,6 +9,10 @@ import './style.css';
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xb4d8ef);
 scene.fog = new THREE.Fog(0xb4d8ef, 80, 220);
+const worldGroup = new THREE.Group();
+scene.add(worldGroup);
+
+let currentTerrainMaterial;
 
 
 
@@ -32,7 +37,19 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
 
-// Create a cube
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.05;
+
+controls.minDistance = 25;
+controls.maxDistance = 220;
+
+controls.maxPolarAngle = Math.PI / 2;
+
+//create a cube
+function generateWorld(seed, mountainHeight) {
+  const noise2D = createNoise2D(alea(seed));
+}
 const geometry = new THREE.PlaneGeometry(
   100, 100, 100, 100
 );
@@ -227,9 +244,33 @@ const sun = new THREE.Mesh(sunGeometry, sunMaterial);
 sun.position.set(-50, 50, -70);
 scene.add(sun);
 light.position.copy(sun.position);
+
+const sunlightSlider = document.getElementById('sunlight');
+
+sunlightSlider.addEventListener('input', () => {
+  light.intensity = Number(sunlightSlider.value);
+});
+
+const wireframeToggle = document.getElementById('wireframe');
+
+wireframeToggle.addEventListener('change', () => {
+  material.wireframe = wireframeToggle.checked;
+});
+
+window.addEventListener('re-size', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+
+
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+});
+
 // Animate the cube
 function animate() {
   requestAnimationFrame(animate);
+  controls.update();
+
   renderer.render(scene, camera);
 }
 terrain.receiveShadow = true;
