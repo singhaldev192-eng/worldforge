@@ -5,7 +5,7 @@ WorldForge is a browser-based 3D world generator built using Javascript and THRE
 I started this project to explore  procedural generation and learn how mathematical algorithms can be used to create interactive 3D enviornments.
 
 ## 🎬 Project Preview
-
+https://stellar-griffin-a7e713.netlify.app
 
 ## ✨ Features
  - *Procedural Terrain:*
